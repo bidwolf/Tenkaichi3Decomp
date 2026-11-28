@@ -2,7 +2,7 @@
   "schema_version": 1,
   "labels_version": 1,
   "translation_version": 1,
-  "labels_count": 559,
+  "labels_count": 576,
   "locale": "pt",
   "name": "Português (Onfly)",
   "order": 2,
@@ -1072,9 +1072,9 @@
       "text": "Suas últimas lutas, guardadas como comprovante. Essa está em aprovação!",
       "note": "talk box at the foot of the screen (two lines at most), for the main list's entries"
     },
-    "tbo/4124ba9a": {
-      "original": "Ratings, tiers, records and achievements from every lobby match. It opens in your browser!",
-      "text": "Rating, classes, recordes e conquistas de toda luta em sala. Abre no seu navegador!",
+    "tbo/20381b2b": {
+      "original": "Ratings and classes from every lobby match: see who is flying highest!",
+      "text": "Pontos e classes de toda luta em sala de embarque: veja quem está voando mais alto!",
       "note": "talk box at the foot of the screen (two lines at most), for the main list's entries"
     },
     "tbo/49ddf972": {
@@ -1342,16 +1342,6 @@
       "text": "Atualização disponível. O online fica fora do ar até você atualizar.",
       "note": "in Tb_HubUpdate"
     },
-    "tbo/5134ea99": {
-      "original": "THE RANKING OPENED IN YOUR BROWSER",
-      "text": "O RANKING ABRIU NO SEU NAVEGADOR",
-      "note": "in Tb_HubUpdate"
-    },
-    "tbo/34a9d3f5": {
-      "original": "THE RANKING'S PAGE COULD NOT BE OPENED",
-      "text": "NÃO FOI POSSÍVEL ABRIR A PÁGINA DO RANKING",
-      "note": "in Tb_HubUpdate"
-    },
     "tbo/36e2ae69": {
       "original": "NOT OPEN YET: IT NEEDS MORE FROM THE MATCHMAKING SERVICE",
       "text": "AINDA EM APROVAÇÃO: FALTA A CENTRAL DE RESERVAS",
@@ -1396,6 +1386,101 @@
       "original": "Type Name",
       "text": "Digitar Nome",
       "note": "in Tb_ProfileUpdate"
+    },
+    "tbo/0815aad4": {
+      "original": "Refresh",
+      "text": "Atualizar",
+      "note": "in Tb_RankUpdate"
+    },
+    "tbo/475b3678": {
+      "original": "ASKING FOR THE RANKING AGAIN",
+      "text": "CONSULTANDO O RANKING DE NOVO",
+      "note": "in Tb_RankUpdate"
+    },
+    "tbo/6f7320e0": {
+      "original": "Waiting List",
+      "text": "Lista de Espera",
+      "note": "in Tb_RankTier"
+    },
+    "tbo/52daa997": {
+      "original": "Economy",
+      "text": "Econômica",
+      "note": "in Tb_RankTier"
+    },
+    "tbo/261844d6": {
+      "original": "Premium Economy",
+      "text": "Econômica Premium",
+      "note": "in Tb_RankTier"
+    },
+    "tbo/07dbaf6b": {
+      "original": "Business",
+      "text": "Executiva",
+      "note": "in Tb_RankTier"
+    },
+    "tbo/00f11f25": {
+      "original": "First Class",
+      "text": "Primeira Classe",
+      "note": "in Tb_RankTier"
+    },
+    "tbo/6a8d8bcb": {
+      "original": "Private Jet",
+      "text": "Jatinho Particular",
+      "note": "in Tb_RankTier"
+    },
+    "tbo/26b65ca2": {
+      "original": "Asking the service for the ranking...",
+      "text": "Consultando o ranking na central de reservas...",
+      "note": "in Tb_RankHelp"
+    },
+    "tbo/8e3b4266": {
+      "original": "The ranking did not answer. Check your connection and try again!",
+      "text": "O ranking não respondeu. Confira a conexão e tente de novo!",
+      "note": "in Tb_RankHelp"
+    },
+    "tbo/bdd38892": {
+      "original": "Nobody has played a lobby match yet. Open a lobby and be the first!",
+      "text": "Ninguém lutou em sala de embarque ainda. Abra uma sala e seja o primeiro!",
+      "note": "in Tb_RankHelp"
+    },
+    "tbo/934078d6": {
+      "original": "%s is on the Waiting List: five lobby matches give a class. %d so far!",
+      "text": "%s está na Lista de Espera: cinco lutas em sala dão uma classe. %d até agora!",
+      "note": "in Tb_RankHelp; keep the %d / %02d parts, in this order (and %% for a % sign)"
+    },
+    "tbo/4256541e": {
+      "original": "%s flies %s! Best run: %d wins in a row.",
+      "text": "%s voa de %s! Melhor sequência: %d vitórias seguidas.",
+      "note": "in Tb_RankHelp; keep the %d / %02d parts, in this order (and %% for a % sign)"
+    },
+    "tbo/bd490d80": {
+      "original": "PLAYER",
+      "text": "PASSAGEIRO",
+      "note": "in Tb_DrawRankText"
+    },
+    "tbo/7450fa46": {
+      "original": "POINTS",
+      "text": "PONTOS",
+      "note": "in Tb_DrawRankText"
+    },
+    "tbo/75839df5": {
+      "original": "SCORE",
+      "text": "V - D",
+      "note": "in Tb_DrawRankText"
+    },
+    "tbo/f495d633": {
+      "original": "LOADING...",
+      "text": "CARREGANDO...",
+      "note": "in Tb_DrawRankText"
+    },
+    "tbo/76984918": {
+      "original": "NO ANSWER",
+      "text": "SEM RESPOSTA",
+      "note": "in Tb_DrawRankText"
+    },
+    "tbo/94529dad": {
+      "original": "NO MATCHES YET",
+      "text": "NENHUMA LUTA AINDA",
+      "note": "in Tb_DrawRankText"
     },
     "tbo/3768c90e": {
       "original": "SAVED: YOUR RIVALS WILL SEE THIS NAME",

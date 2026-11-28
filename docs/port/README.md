@@ -5083,8 +5083,16 @@ tournaments' titles, wins and losses.
   biggest combo, most hits, biggest upset, longest run); squads against each other; how often each fighter is
   picked and wins. A player is a name without its squad's tag, whatever its capitals.
 - **The page** is `<service>/ranking` (and `/ranking.json`); the fighters' names on it are `fighters.ts`, made from
-  the menus' table by `port/tools/fighters_ts.py`. Tenkaichi Budokai Online's Leaderboard entry opens it in the
-  browser (`Port_RankingOpen`); it said "coming soon".
+  the menus' table by `port/tools/fighters_ts.py`.
+- **The Leaderboard entry** of the online screens (2026-11-27; it said "coming soon" in every release up to
+  0.1.40.2, and Supabase serves the page as plain text, so a browser showed its source) is a page of the screens
+  themselves, `TB_RANK` in `src/menu/port_tbo.c`: `port/src/gs/ranking.c` fetches `/ranking.json` on a thread as
+  the page opens (cross asks again) and the page lists place, name with the squad's dot, rating and wins - losses,
+  eight at a time; the hosts say the class of the player under the cursor. `BT3_RANKING_FILE=<json>` reads a file
+  instead (tests), `BT3_TBO_PAGE=13` opens the page. Checked on macOS with a made-up file (nine players, names with
+  an accent and a `\u` escape) and with the service not answering. Not checked: the service's real answer in the
+  page, a list longer than eight scrolled by hand, Windows and Linux. `Port_RankingOpen` (the browser) is no longer
+  called.
 - `/v1/result` takes a bracket of sixteen (it refused more than eight entrants).
 
 Checked: the arithmetic on made-up matches (the test above); the page of those matches, looked at; two copies on

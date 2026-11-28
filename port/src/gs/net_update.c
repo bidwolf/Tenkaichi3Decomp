@@ -231,6 +231,26 @@ static int http_native(const char *url, int json, Sink *s) {
     SDL_free(wurl);
     return ok && !s->bad;
 }
+#elif defined(__ANDROID__)
+/* Android: the system's own HTTPS, through the app (android_http.h). */
+#include "android_http.h"
+
+static int http_native(const char *url, int json, Sink *s) {
+    static const char *const accept[] = {"Accept: application/vnd.github+json", NULL};
+    char *data;
+    size_t len;
+    int status = PortAndroid_Http(url, NULL, json ? accept : NULL, &data, &len), ok;
+    if (data == NULL) {
+        fprintf(stderr, "bt3: update: %s: no answer\n", url);
+        return 0;
+    }
+    ok = status >= 200 && status < 300 && sink_put(s, data, len);
+    if (!ok) {
+        fprintf(stderr, "bt3: update: %s answered %d\n", url, status);
+    }
+    free(data);
+    return ok && !s->bad;
+}
 #else
 /* Linux: the system's curl library, loaded when first needed (as gs/net_match.c does). */
 static size_t curl_write(char *data, size_t size, size_t count, void *user) {
