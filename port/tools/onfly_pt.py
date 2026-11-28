@@ -72,10 +72,20 @@ PT = {
         "A Rinha em pessoa: itinerários de 4 a 16 viajantes. Essa está em aprovação!",
     "Your last matches, saved to watch again. That one is coming soon!":
         "Suas últimas lutas, guardadas como comprovante. Essa está em aprovação!",
-    "Ratings, tiers, records and achievements from every lobby match. It opens in your browser!":
-        "Rating, classes, recordes e conquistas de toda luta em sala. Abre no seu navegador!",
-    "THE RANKING OPENED IN YOUR BROWSER": "O RANKING ABRIU NO SEU NAVEGADOR",
-    "THE RANKING'S PAGE COULD NOT BE OPENED": "NÃO FOI POSSÍVEL ABRIR A PÁGINA DO RANKING",
+    "Ratings and classes from every lobby match: see who is flying highest!":
+        "Pontos e classes de toda luta em sala de embarque: veja quem está voando mais alto!",
+    "Refresh": "Atualizar", "ASKING FOR THE RANKING AGAIN": "CONSULTANDO O RANKING DE NOVO",
+    "PLAYER": "PASSAGEIRO", "POINTS": "PONTOS", "SCORE": "V - D",
+    "LOADING...": "CARREGANDO...", "NO ANSWER": "SEM RESPOSTA", "NO MATCHES YET": "NENHUMA LUTA AINDA",
+    "Asking the service for the ranking...": "Consultando o ranking na central de reservas...",
+    "The ranking did not answer. Check your connection and try again!": "O ranking não respondeu. Confira a conexão e tente de novo!",
+    "Nobody has played a lobby match yet. Open a lobby and be the first!":
+        "Ninguém lutou em sala de embarque ainda. Abra uma sala e seja o primeiro!",
+    "%s is on the Waiting List: five lobby matches give a class. %d so far!":
+        "%s está na Lista de Espera: cinco lutas em sala dão uma classe. %d até agora!",
+    "%s flies %s! Best run: %d wins in a row.": "%s voa de %s! Melhor sequência: %d vitórias seguidas.",
+    "Waiting List": "Lista de Espera", "Economy": "Econômica", "Premium Economy": "Econômica Premium",
+    "Business": "Executiva", "First Class": "Primeira Classe", "Private Jet": "Jatinho Particular",
     "The name your rivals see.": "O nome que seus rivais veem.",
     "AUTO": "AUTO", "NORTH AMERICA": "AMÉRICA DO NORTE", "SOUTH AMERICA": "AMÉRICA DO SUL", "EUROPE": "EUROPA",
     "MIDDLE EAST": "ORIENTE MÉDIO", "AFRICA": "ÁFRICA", "ASIA": "ÁSIA", "OCEANIA": "OCEANIA", "ANYWHERE": "QUALQUER LUGAR",

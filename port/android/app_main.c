@@ -4,8 +4,8 @@
    address in it, call its entry), after pointing the game at the app's files folder on the shared storage
    (Android/data/com.rinhaonline.bt3/files): the current directory (gamedata/, saves/, settings), BT3_EXE (the lists
    and files the game looks for next to its program, port/src/port_exe.h), and a log of what the game prints
-   (bt3_log.txt). Without the game data there (it comes from the player's own disc, made on a computer), it says so
-   in a box and stops: the game itself would wait for its files for ever. */
+   (bt3_log.txt). Without the game data there (SetupActivity makes it from the player's own disc image before this
+   runs), it says so in a box and stops: the game itself would wait for its files for ever. */
 #define _GNU_SOURCE
 #include <SDL3/SDL.h>
 #include <android/dlext.h>
@@ -63,6 +63,17 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {
         setvbuf(stderr, NULL, _IOLBF, 0);
         dup2(fileno(stderr), 1);
     }
+    {   /* test switches from the launch (RinhaActivity.getArguments): BT3_NAME=value, never the program's place */
+        int i;
+        for (i = 1; i < argc; i++) {
+            char *eq = strchr(argv[i], '=');
+            if (eq != NULL && strncmp(argv[i], "BT3_", 4) == 0 && strncmp(argv[i], "BT3_EXE=", 8) != 0) {
+                *eq = '\0';
+                setenv(argv[i], eq + 1, 1);
+                *eq = '=';
+            }
+        }
+    }
     snprintf(exe, sizeof(exe), "%s/bt3_android", files);
     setenv("BT3_EXE", exe, 1);
     if (getenv("BT3_GS") == NULL) {
@@ -73,9 +84,9 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {
     }
     if (stat("gamedata/pzs3us1", &st) != 0 || stat("gamedata/disc", &st) != 0) {
         snprintf(text, sizeof(text),
-                 "The game data is not on this phone yet.\n\n"
-                 "It is made on a computer from your own disc of the game (the folder \"gamedata\" of the PC version) "
-                 "and copied to this phone, into:\n\n%s/gamedata", files);
+                 "The game data is not on this phone.\n\n"
+                 "Open the app again and choose the image of your own disc of the game (.iso): the data is made from "
+                 "it here. Or copy the folder \"gamedata\" of the PC version into:\n\n%s/gamedata", files);
         return stop(text);
     }
     window = mmap((void *)WINDOW, 0x100000000ull, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);

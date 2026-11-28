@@ -20,6 +20,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef __ANDROID__
+#include <unistd.h>
+#endif
 #include <SDL3/SDL.h>   /* the one window both back ends share */
 #include "gs_internal.h"
 #include "gs_draw.h"
@@ -590,6 +593,14 @@ static GsTex tbo_texture(uint32_t id) {
         png = SDL_LoadPNG(path);
         if (png == NULL) {
             snprintf(path, sizeof(path), "tbo/ui/%s.png", kTboNames[id]);
+#ifdef __ANDROID__ /* SDL reads a path that is not absolute from the APK, not from the current folder (the app's files) */
+            {
+                char cwd[512];
+                if (getcwd(cwd, sizeof(cwd)) != NULL) {
+                    snprintf(path, sizeof(path), "%s/tbo/ui/%s.png", cwd, kTboNames[id]);
+                }
+            }
+#endif
             png = SDL_LoadPNG(path);
         }
         if (png == NULL) { /* a source checkout: the pictures where they are kept (port/tbo/ui) */

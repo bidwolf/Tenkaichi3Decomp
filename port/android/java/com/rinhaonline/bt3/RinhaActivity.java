@@ -23,6 +23,14 @@ public class RinhaActivity extends SDLActivity {
         return new String[] {"SDL3", "main"};
     }
 
+    /* The game's arguments: the test switches of a launch from adb ("env" of the intent, NAME=VALUE parted by ';';
+       port/android/app_main.c sets those named BT3_...). */
+    @Override
+    protected String[] getArguments() {
+        String env = getIntent() != null ? getIntent().getStringExtra("env") : null;
+        return env == null || env.isEmpty() ? new String[0] : env.split(";");
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         try {
@@ -42,6 +50,55 @@ public class RinhaActivity extends SDLActivity {
             Log.e(TAG, "the game's files could not be copied", e);
         }
         super.onCreate(savedInstanceState);
+    }
+
+    /* HTTPS for the game (port/src/gs/android_http.h calls this from the game's threads): a GET of `url`, or a POST of
+       `body` as JSON. `headers`: lines "Name: value". The answer's bytes (also of an error status), null for none;
+       status[0] gets the HTTP status. */
+    public static byte[] http(String url, byte[] body, String[] headers, int[] status) {
+        java.net.HttpURLConnection c = null;
+        try {
+            c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(30000);
+            c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", "Tenkaichi3Decomp");
+            if (headers != null) {
+                for (String h : headers) {
+                    int colon = h.indexOf(':');
+                    if (colon > 0) {
+                        c.setRequestProperty(h.substring(0, colon).trim(), h.substring(colon + 1).trim());
+                    }
+                }
+            }
+            if (body != null) {
+                c.setRequestMethod("POST");
+                c.setRequestProperty("Content-Type", "application/json");
+                c.setDoOutput(true);
+                c.setFixedLengthStreamingMode(body.length);
+                try (OutputStream o = c.getOutputStream()) {
+                    o.write(body);
+                }
+            }
+            int code = c.getResponseCode();
+            java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+            try (InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream()) {
+                byte[] buf = new byte[65536];
+                int n;
+                while (in != null && (n = in.read(buf)) > 0 && all.size() < (96 << 20)) {
+                    all.write(buf, 0, n);
+                }
+            }
+            status[0] = code;
+            return all.toByteArray();
+        } catch (Throwable e) {
+            Log.w(TAG, "http " + url + ": " + e);
+            return null;
+        } finally {
+            if (c != null) {
+                c.disconnect();
+            }
+        }
     }
 
     private static void copy(AssetManager assets, String from, File to) throws java.io.IOException {

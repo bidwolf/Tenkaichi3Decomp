@@ -9,17 +9,24 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- to list the .iso files on the phone on the first screen (SetupActivity); the player grants it in the settings -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <application android:label="Rinha Online" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:hardwareAccelerated="true" android:extractNativeLibs="true" android:isGame="true"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
-        <activity android:name=".RinhaActivity" android:label="Rinha Online" android:exported="true"
-            android:launchMode="singleInstance" android:screenOrientation="sensorLandscape"
-            android:alwaysRetainTaskState="true" android:preferMinimalPostProcessing="true"
-            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation">
+        <!-- the first screen: makes the game data from the player's own disc image, then starts the game -->
+        <activity android:name=".SetupActivity" android:label="Rinha Online" android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|locale|layoutDirection|fontScale|density">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+        <activity android:name=".RinhaActivity" android:label="Rinha Online" android:exported="false"
+            android:launchMode="singleInstance" android:screenOrientation="sensorLandscape"
+            android:alwaysRetainTaskState="true" android:preferMinimalPostProcessing="true"
+            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation">
         </activity>
     </application>
 </manifest>

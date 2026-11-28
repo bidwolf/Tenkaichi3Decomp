@@ -200,6 +200,21 @@ static int http_post_native(const char *url, const char *json, const char *const
     if (ses != NULL) { WinHttpCloseHandle(ses); }
     return ok;
 }
+#elif defined(__ANDROID__)
+/* Android: the system's own HTTPS, through the app (android_http.h). */
+#include "android_http.h"
+
+static int http_post_native(const char *url, const char *json, const char *const *headers, char *out, size_t size) {
+    char *data;
+    size_t len;
+    int status = PortAndroid_Http(url, json, headers, &data, &len);
+    if (data == NULL) {
+        return 0;
+    }
+    SDL_strlcpy(out, data, size);
+    free(data);
+    return status != 0 && len > 0;
+}
 #else
 /* Linux: the system's curl library, if it is there (it nearly always is), loaded when first needed. */
 static int http_post_native(const char *url, const char *json, const char *const *headers, char *out, size_t size) {

@@ -243,7 +243,14 @@ extern s32 sceGsSyncPath(s32 mode, u16 timeout);
 extern void Port_NetOptions(int rollback, int delay);
 extern void Port_NetRulesSet(int type, int dp, int time);
 extern const char *Port_NetNameGet(void);
-extern int Port_RankingOpen(void); /* port/src/gs/net_match.c: the ranking's page in the browser */
+/* port/src/gs/ranking.c: the service's ranking, fetched on a thread for the Ranking page */
+extern void Port_RankingAsk(void);
+extern int Port_RankingState(void); /* 0 on its way, 1 there, -1 no answer */
+extern int Port_RankingCount(void);
+extern const char *Port_RankingName(int i);
+extern const char *Port_RankingTag(int i);
+extern const char *Port_RankingTier(int i);
+extern int Port_RankingNum(int i, int what); /* 0 rating, 1 matches, 2 wins, 3 losses, 4 best run, 5 placed */
 extern void Port_NetNameSave(const char *name);
 extern int Port_LobbyStartCode(int host, const char *code);
 extern const char *Port_NetLanAddress(void);                        /* this PC's address on its own network, "" not known */
@@ -299,6 +306,7 @@ extern void Port_SettingsWrite(void);
 #define TB_BRACKET 10 /* a lobby's tournament: its bracket */
 #define TB_ADDR 11 /* Join by Address: a lobby owner's address and port, typed on a keypad, then Join */
 #define TB_LAN 12 /* LAN Match: Host a LAN Match (Host by Address) or Join a LAN Match (Join by Address) */
+#define TB_RANK 13 /* Leaderboard: the players in the ranking's order, as the service works it out */
 #define TB_FIGHTERS 161
 #define TB_TOURNAMENT_STAGE 4 /* the World Tournament Stage, at noon */
 
@@ -365,6 +373,8 @@ typedef struct TboScreen {
     s32 crCur;
     s32 lanCur;
     s32 prCur;
+    s32 rkCur;          /* Ranking: the player under the cursor, */
+    s32 rkTop;          /* and the first one shown */
     /* the keypad */
     char code[CODE_LEN + 1];
     s32 codeLen;
@@ -438,7 +448,7 @@ static char *Tb_Fmt(char *format) {
 }
 
 static char *sTbHubName[HUB_COUNT] = {"Quick Match", "Ranked Match", "Lobby", "Join", "LAN Match", "Friends", "Tournament", "Replays", "Leaderboard", "Profile"};
-static const s32 sTbHubReady[HUB_COUNT] = {1, 0, 1, 1, 1, 0, 0, 0, 0, 1};
+static const s32 sTbHubReady[HUB_COUNT] = {1, 0, 1, 1, 1, 0, 0, 0, 1, 1};
 static char *sTbHubSay[HUB_COUNT] = {
     "Fight whoever is searching right now! No time limit, and you can train while you wait.",
     "Fights that move your rank, season by season. That one is coming soon!",
@@ -448,7 +458,7 @@ static char *sTbHubSay[HUB_COUNT] = {
     "Your rivals, who is online, and invites. That one is coming soon!",
     "The Tenkaichi Budokai itself: brackets of 4 to 16 players. That one is coming soon!",
     "Your last matches, saved to watch again. That one is coming soon!",
-    "Ratings, tiers, records and achievements from every lobby match. It opens in your browser!",
+    "Ratings and classes from every lobby match: see who is flying highest!",
     "The name your rivals see.",
 };
 static void Tb_LobbyOpen(void);
@@ -993,14 +1003,11 @@ static void Tb_HubUpdate(s32 live) {
             sTb->prCur = 0;
             Tb_SetMode(TB_PROFILE);
             break;
-        case HUB_LEADERBOARD: /* (the service's page: ratings, tiers, records, achievements) */
-            if (Port_RankingOpen()) {
-                Snd_PlaySe(1, 1);
-                Tb_Note("THE RANKING OPENED IN YOUR BROWSER");
-            } else {
-                Snd_PlaySe(1, 2);
-                Tb_Note("THE RANKING'S PAGE COULD NOT BE OPENED");
-            }
+        case HUB_LEADERBOARD: /* (the service's ranking, on a page of these screens) */
+            Snd_PlaySe(1, 1);
+            sTb->rkCur = 0;
+            sTb->rkTop = 0;
+            Tb_SetMode(TB_RANK);
             break;
         default:
             Snd_PlaySe(1, 2);
@@ -1469,6 +1476,158 @@ static void Tb_ProfileUpdate(s32 live) {
         Snd_PlaySe(1, 2);
         Tb_SaveChoices();
         Tb_SetMode(TB_HUB);
+    }
+}
+
+/* ---------------------------------------------------------------------------------------------- Ranking */
+/* The service's ranking (port/src/gs/ranking.c), asked for as the page opens and again with cross: a place, the name
+   with its squad's dot, the rating and wins - losses a row, RK_ROWS at a time (the list follows the cursor). The
+   hosts say the class of the player under the cursor. */
+#define RK_ROWS 8
+#define RK_Y 88.0f
+#define RK_STEP 27.0f
+static void Tb_Subst(char *out, s32 size, char *fmt, const char *a, const char *b, s32 num);
+static void Tb_Hosts(s32 pose, f32 cx, f32 feet, f32 height);
+
+static void Tb_RankUpdate(s32 live) {
+    Pad *pad = &gPad[0];
+    s32 count;
+
+    if (sTb->modeT == 0) {
+        Port_RankingAsk();
+    }
+    Port_RankingState();
+    count = Port_RankingCount();
+    Ps_Prompt(0, "Refresh");
+    Ps_Prompt(2, "Back");
+    if (sTb->rkCur >= count) {
+        sTb->rkCur = count > 0 ? count - 1 : 0;
+    }
+    if (!live) {
+        return;
+    }
+    if (count > 1) {
+        Ps_Move(&sTb->rkCur, count);
+    }
+    if (sTb->rkCur < sTb->rkTop) {
+        sTb->rkTop = sTb->rkCur;
+    } else if (sTb->rkCur >= sTb->rkTop + RK_ROWS) {
+        sTb->rkTop = sTb->rkCur - RK_ROWS + 1;
+    }
+    if (pad->gamePressed & (PADG_CROSS | PADG_START)) {
+        Snd_PlaySe(1, 1);
+        Port_RankingAsk();
+        Tb_Note("ASKING FOR THE RANKING AGAIN");
+    } else if (pad->gamePressed & PADG_TRIANGLE) {
+        Snd_PlaySe(1, 2);
+        Tb_SetMode(TB_HUB);
+    }
+}
+
+/* The class of the ranking's player i, in words (the service's ids: ranking.ts, TIERS). */
+static char *Tb_RankTier(s32 i) {
+    static char *id[6] = {"espera", "economica", "premium", "executiva", "primeira", "jatinho"};
+    static char *name[6] = {"Waiting List", "Economy", "Premium Economy", "Business", "First Class", "Private Jet"};
+    const char *tier = Port_RankingTier(i);
+    s32 k;
+
+    for (k = 0; k < 6; k++) {
+        if (strcmp(tier, id[k]) == 0) {
+            return name[k];
+        }
+    }
+    return name[0];
+}
+
+/* What the hosts say on the Ranking page. */
+static char *Tb_RankHelp(void) {
+    static char line[224];
+    static char who[40];
+    s32 i = sTb->rkCur;
+
+    if (Port_RankingCount() == 0) {
+        return Port_RankingState() == 0   ? "Asking the service for the ranking..."
+               : Port_RankingState() < 0 ? "The ranking did not answer. Check your connection and try again!"
+                                         : "Nobody has played a lobby match yet. Open a lobby and be the first!";
+    }
+    who[0] = 0;
+    if (Port_RankingTag(i)[0] != 0) {
+        Ps_Copy(who, "[", 40);
+        Ps_Cat(who, Port_RankingTag(i), 40);
+        Ps_Cat(who, "] ", 40);
+    }
+    Ps_Cat(who, Port_RankingName(i), 40);
+    if (!Port_RankingNum(i, 5)) {
+        Tb_Subst(line, 224, "%s is on the Waiting List: five lobby matches give a class. %d so far!", who, NULL, Port_RankingNum(i, 1));
+    } else {
+        Tb_Subst(line, 224, "%s flies %s! Best run: %d wins in a row.", who, Tb_Fmt(Tb_RankTier(i)), Port_RankingNum(i, 4));
+    }
+    return line;
+}
+
+static void Tb_DrawRank(void) {
+    s32 count = Port_RankingCount();
+    s32 i;
+
+    Tb_Hosts(TBO_HOSTS_THUMBS_UP, 424.0f, 350.0f, 250.0f);
+    Ps_Panel(TBO_KIT_WINDOW, 14.0f, RK_Y - 26.0f, 336.0f, RK_Y + RK_STEP * (f32)RK_ROWS + 4.0f, 0x80);
+    for (i = sTb->rkTop; i < count && i < sTb->rkTop + RK_ROWS; i++) {
+        f32 y = RK_Y + RK_STEP * (f32)(i - sTb->rkTop);
+
+        if (i == sTb->rkCur) {
+            Ps_Pill(TBO_KIT_SEL, 20.0f, y - 2.0f, 330.0f, y + 25.0f, 0x80);
+        } else {
+            Ps_Pill(TBO_KIT_BAR, 24.0f, y, 326.0f, y + 23.0f, 0x80);
+        }
+    }
+}
+
+static void Tb_DrawRankText(void) {
+    static char place[RK_ROWS][8];
+    static char name[RK_ROWS][40];
+    static char rating[RK_ROWS][16];
+    static char score[RK_ROWS][24];
+    s32 count = Port_RankingCount();
+    s32 state = Port_RankingState();
+    s32 i;
+
+    Ps_Text(34.0f, Ps_TextTop(RK_Y - 13.0f, 0.44f), "PLAYER", 0.44f, 0.0f, 3);
+    Ps_Align(2);
+    Ps_Text(256.0f, Ps_TextTop(RK_Y - 13.0f, 0.44f), "POINTS", 0.44f, 0.0f, 3);
+    Ps_Text(318.0f, Ps_TextTop(RK_Y - 13.0f, 0.44f), "SCORE", 0.44f, 0.0f, 3);
+    Ps_Align(0);
+    if (count == 0) {
+        Ps_Align(1);
+        Ps_Text(175.0f, RK_Y + 70.0f, state == 0 ? "LOADING..." : state < 0 ? "NO ANSWER" : "NO MATCHES YET", 0.7f, 280.0f, 4);
+        Ps_Align(0);
+        return;
+    }
+    for (i = sTb->rkTop; i < count && i < sTb->rkTop + RK_ROWS; i++) {
+        s32 r = i - sTb->rkTop;
+        f32 mid = RK_Y + RK_STEP * (f32)r + 11.5f;
+        s32 on = i == sTb->rkCur;
+        s32 placed = Port_RankingNum(i, 5);
+        s32 dot;
+
+        sprintf(place[r], "%d", (int)(i + 1));
+        name[r][0] = 0;
+        if (Port_RankingTag(i)[0] != 0) { /* (the name as the lobbies show it, so that the squad's colour is found) */
+            Ps_Copy(name[r], "[", 40);
+            Ps_Cat(name[r], Port_RankingTag(i), 40);
+            Ps_Cat(name[r], "] ", 40);
+        }
+        Ps_Cat(name[r], Port_RankingName(i), 40);
+        sprintf(rating[r], "%d", (int)Port_RankingNum(i, 0));
+        sprintf(score[r], "%d - %d", (int)Port_RankingNum(i, 2), (int)Port_RankingNum(i, 3));
+        Ps_Align(1);
+        Ps_Text(40.0f, Ps_TextTop(mid, 0.6f), place[r], 0.6f, 22.0f, on ? 1 : placed ? 0 : 4);
+        Ps_Align(0);
+        dot = Tb_SquadDot(name[r], 60.0f, mid, 4.0f, 0x80);
+        Ps_Text(dot ? 70.0f : 56.0f, Ps_TextTop(mid, 0.6f), name[r], 0.6f, dot ? 136.0f : 150.0f, on ? 1 : placed ? 0 : 4);
+        Ps_Align(2);
+        Ps_Text(256.0f, Ps_TextTop(mid, 0.6f), placed ? rating[r] : "-", 0.6f, 44.0f, on ? 1 : 3);
+        Ps_Text(318.0f, Ps_TextTop(mid, 0.54f), score[r], 0.54f, 56.0f, on ? 1 : 0);
+        Ps_Align(0);
     }
 }
 
@@ -3987,6 +4146,8 @@ static char *Tb_Help(void) {
         return "Pick your letters, then Done! Square deletes, Start finishes.";
     case TB_PROFILE:
         return "Show everyone who you are! This is the name your rivals see.";
+    case TB_RANK:
+        return Tb_RankHelp();
     case TB_LOBBY:
         if (sTbLv.state == 1) {
             return !sTbLv.owner ? "Knocking at the lobby's door..." : sTbLv.port > 0 ? "Opening your lobby! The others join it with your address." : "Opening your lobby! The others join it with its code.";
@@ -4012,8 +4173,8 @@ static char *Tb_Help(void) {
 }
 
 /* Each page's title (by TB_ mode), as its heading shows it and the screen reader says it. */
-static char *sTbTitle[13] = {"Rinha Online do Approval", "New Lobby", "Join", "Searching", "Profile", "Profile", "Quick Match",
-                             "Train While Waiting", "Rinha Online do Approval", "Lobby", "Tournament", "Join by Address", "LAN Match"};
+static char *sTbTitle[14] = {"Rinha Online do Approval", "New Lobby", "Join", "Searching", "Profile", "Profile", "Quick Match",
+                             "Train While Waiting", "Rinha Online do Approval", "Lobby", "Tournament", "Join by Address", "LAN Match", "Leaderboard"};
 
 /* ---- the screen reader (port/src/gs/a11y.c; silent unless the player has it on). The game's own screens are read
    from their state by port/src/a11y_game.c; these pages say what they show themselves: the page's title as it opens,
@@ -4085,6 +4246,15 @@ static void Tb_Speak(void) {
         }
         break;
     }
+    case TB_RANK:
+        if (Port_RankingCount() > 0) {
+            sprintf(part, "%d: ", (int)(sTb->rkCur + 1));
+            Ps_Copy(focus, part, 160);
+            Ps_Cat(focus, Port_RankingName(sTb->rkCur), 160);
+            sprintf(part, ", %d", (int)Port_RankingNum(sTb->rkCur, 0));
+            Ps_Cat(focus, part, 160);
+        }
+        break;
     case TB_LAN:
         Ps_Copy(focus, sTbLanLabel[sTb->lanCur], 160);
         Tb_LanValue(part, sTb->lanCur);
@@ -4326,6 +4496,9 @@ static void Tb_Draw(void) {
     case TB_LAN:
         Tb_DrawLan();
         break;
+    case TB_RANK:
+        Tb_DrawRank();
+        break;
     case TB_WAIT:
         Tb_DrawWait();
         break;
@@ -4387,6 +4560,9 @@ static void Tb_DrawText(void) {
         break;
     case TB_LAN:
         Tb_DrawLanText();
+        break;
+    case TB_RANK:
+        Tb_DrawRankText();
         break;
     case TB_WAIT:
         Tb_DrawWaitText();
@@ -4523,6 +4699,9 @@ s32 PortTbo_Run(void) {
             break;
         case TB_LAN:
             Tb_LanUpdate(live);
+            break;
+        case TB_RANK:
+            Tb_RankUpdate(live);
             break;
         case TB_WAIT:
             Tb_WaitUpdate(live);

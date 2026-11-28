@@ -78,7 +78,7 @@ game again after an Android build before trusting those files.
 - The app's folder is `Android/data/com.rinhaonline.bt3/files` on the shared storage: the assets are copied there at
   the first start of each installed version, the game runs with it as its current directory (`gamedata/`, `saves/`,
   settings, `bt3_log.txt`), and `BT3_EXE` names it as the program's place (`port/src/port_exe.h`). Without
-  `gamedata` there the app says where to put it and stops.
+  `gamedata` there the first screen makes it (step 4).
 - **The game's thread is made with the window's stack region as its stack** (`pthread_attr_setstack`, `app_main.c`;
   `__wrap_main` then calls the game without switching). Switching to that stack inside SDL's thread, as the other
   builds do, made every call into Java fail without a word: Android's runtime takes a stack pointer outside the
@@ -97,14 +97,40 @@ game again after an Android build before trusting those files.
    emulator only.
 3. **Controller, then touch.** A first controller on the screen exists; the F1 window and the lobby screens by touch,
    and a Bluetooth controller, are not checked.
-4. **Game data**: made on a computer from each player's own disc and copied into the app's folder (`adb push`, or a
-   file manager over USB); 68 thousand files, slow to copy. A single archive the app unpacks would be kinder.
-5. **Online**: a lobby between the phone and a Mac, through the relay.
+4. **Game data**: made by the app from the player's own disc image. The first screen (`SetupActivity.java`, plain
+   Android, before SDL) lists the `.iso` files on the phone once the player allows "all files access" (Android's
+   settings screen; `MANAGE_EXTERNAL_STORAGE`), or takes one from Android's file picker; it checks the image as the PC
+   setup does (`port/setup/native.cpp`: SHA-1 of the two programs, USA release only), unpacks it into
+   `files/gamedata` and starts the game. `gamedata/.installing` marks an unpacking that did not end: the next one
+   keeps the files already written. Checked on the emulator 2026-11-15: permission screen, the list, 68611 files in
+   about three minutes, the same bytes as the Mac's `gamedata` (SHA-1 over `pzs3us1`, `SLUS_216.78`, `BIN`), the game
+   started by itself. Not checked: a real phone, the file picker route, a cloud file, stopping halfway and going on,
+   a wrong or damaged image, a full phone. Folders made in the app's folder by `adb shell`/`adb push` on a fresh install were NOT seen by the app on the Android 15 emulator (owned by `shell`): copying a computer's `gamedata` is not a route to count on.
+5. **Online**: a lobby between the phone and a Mac, through the relay. HTTPS: a phone has neither the curl library
+   nor the `curl` program, so every request failed (the user saw the online screens say the service was down on the
+   S25, 2026-11-15). Now `port/src/gs/android_http.h` asks the app (`RinhaActivity.http`: `HttpURLConnection`)
+   through JNI, for `net_match.c` and `net_update.c`. Checked on the emulator: the update check gets GitHub's answer.
+   On the S25 the lobby then worked up to the match's start, where the game crashed: the list of memory a saved
+   state covers (`make_state.py`) held `.data.rel.ro`, which Android's loader makes read-only, and putting a state
+   back wrote over it. Left out now; `BT3_SYNCTEST=1 BT3_SYNCTEST_ROLL=1` runs the demo fight to its end on the
+   emulator with 0 blanks ending differently. Not checked: a match between the phone and a computer.
+
+## Met on the S25 (2026-11-15)
+
+- The online screens' pictures (`tbo/ui/*.png`) were not found: SDL reads a path that is not absolute from the APK's
+  assets, not from the current folder. `gs_draw.c` gives the full path on Android; seen right on the emulator.
+  Other reads through SDL with such a path (`squads.tsv`, texture packs, mods) have the same fault, not fixed.
+- A match between the phone and the Mac was played and both sides reported it (two rows of `bt3.matches`: the two
+  reports arrived in the same second and neither saw the other's; the service has to make that one row).
+- The phone's player is "Player": no Discord there, and no way yet to type a name.
+- Testing: `adb shell am start -n com.rinhaonline.bt3/.SetupActivity --es env "BT3_TBO=1;BT3_NOMOVIE=1"` passes
+  `BT3_...` switches to the game (`app_main.c`); a settings file can sit in `/sdcard/Download` once the app has
+  "all files access".
 
 ## Not done, not checked
 
 - A real phone; an app process; 16 KB-page devices; phones with a 39-bit address space.
-- Rollback (`BT3_SYNCTEST`), netplay, sound, input, the renderer, the settings window.
+- Netplay, sound, input, the renderer, the settings window.
 - Builds from the blank tables (`BT3_SKELETON=1`, `make_dat.py`: it does not read lld's map yet).
 - The in-game updater (an app cannot replace itself: updates would be a new APK).
 - Discord presence: Discord's Social SDK has Android support (account linking, or its RPC route with the Discord

@@ -67,7 +67,10 @@ def lld_map(text, window):
             continue
         addr, size, depth, what = int(m.group(1), 16), int(m.group(3), 16), len(m.group(5)), m.group(6)
         if depth == 0:
-            out = what
+            # .data.rel.ro: constants with pointers in them. Android's loader makes them read-only once it has filled
+            # them in (RELRO), so they never change, and putting a saved state back over them is a write that crashes
+            # (seen on the user's phone at the start of an online match, 2026-11-15).
+            out = None if what.startswith(".data.rel.ro") else what
         elif depth == 8 and out is not None and out.startswith(WRITABLE):
             obj = re.sub(r":\([^()]*\)$", "", what)
             if size and addr and what.endswith(")"):
